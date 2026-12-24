@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -16,6 +16,23 @@ progress{accent-color:#ffe662;width:180px;margin:18px}
 <canvas id="screen" tabindex="0"></canvas>
 <div id="boot">BombPon<progress value="0" max="1"></progress></div>
 <script>
+// 明确指定字形体系时以体系为准，其余按地区选择。
+function useChinese(tag){
+    const parts=tag.toLowerCase().replaceAll('_','-').split('-');
+    if(parts[0]!=='zh'||parts.includes('hant')) return false;
+    return parts.includes('hans')||!parts.some(p=>['tw','hk','mo'].includes(p));
+}
+const chinese=useChinese(navigator.language||'en');
+document.documentElement.lang=chinese?'zh-CN':'en';
+window.bombPonFont="95b4fcbdfb2f83ab7c58e656f63934c5:2349826721";
+window.bombPonText={"loading":"Loading...","failed":"Loading failed. Please refresh.","failedChinese":"加载失败，请刷新重试"};
+// 仅当前站点、当前内容版本的中文字体可免复核复用，玩法配置与其他分包不缓存。
+function cachePolicy(url){
+    const path='StreamingAssets/Languages/WebGL/zh-CN.'+window.bombPonFont.split(':')[0]+'.bundle';
+    if(new URL(url,document.baseURI).href===new URL(path,document.baseURI).href) return 'immutable';
+    return url.endsWith('.unityweb')?'must-revalidate':'no-store';
+}
+const bootText=window.bombPonText;
 const buildUrl = "Build";
 const loaderUrl = buildUrl + "/WebGL.loader.js";
 const settings = {
@@ -23,17 +40,20 @@ const settings = {
     frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
     codeUrl: buildUrl + "/WebGL.wasm.unityweb",
     streamingAssetsUrl:"StreamingAssets",
+    cacheControl:cachePolicy,
     companyName:"BombPon",productName:"BombPon",productVersion:"0.1",
     devicePixelRatio:Math.min(2,window.devicePixelRatio||1)
 };
 const canvas=document.querySelector('canvas'),boot=document.querySelector('#boot');
 const loader=document.createElement('script');
 // 在网页中显示启动错误，方便手机上排查。
-function failed(reason){boot.textContent='加载失败，请刷新重试';console.error(reason)}
+function failed(reason){boot.textContent=bootText?(chinese?bootText.failedChinese:bootText.failed):String(reason);console.error(reason)}
 // 用真实加载进度更新启动画面。
-function progress(value){boot.querySelector('progress').value=value}
-// 引擎准备好后再显示游戏。
-function ready(){boot.remove();canvas.focus()}
+function progress(value){const bar=boot.querySelector('progress');if(bar)bar.value=value}
+// 引擎就绪后保留加载提示，直到配置与字体准备完成。
+function ready(){if(boot.isConnected&&bootText)boot.textContent=bootText.loading}
+// 由启动场景通知首页就绪，避免下载时出现空屏。
+window.bombPonReady=function(){boot.remove();canvas.focus()}
 // 加载当前构建的相对路径，支持子目录发布。
 function launch(){createUnityInstance(canvas,settings,progress).then(ready).catch(failed)}
 loader.src=loaderUrl;
@@ -43,3 +63,4 @@ document.body.appendChild(loader);
 </script>
 </body>
 </html>
+<!-- BombPon-Web:08cf210c027b45e26374fe11b459f3c7e4d2497e6531831fff57d6ffe63e5f30 -->
