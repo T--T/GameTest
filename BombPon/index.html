@@ -24,7 +24,7 @@ function useChinese(tag){
 }
 const chinese=useChinese(navigator.language||'en');
 document.documentElement.lang=chinese?'zh-CN':'en';
-window.bombPonFont="95b4fcbdfb2f83ab7c58e656f63934c5:2349826721";
+window.bombPonFont="72b30ae38832ae2e3a1f79881c528723:2415486627";
 window.bombPonText={"loading":"Loading...","failed":"Loading failed. Please refresh.","failedChinese":"加载失败，请刷新重试"};
 // 仅当前站点、当前内容版本的中文字体可免复核复用，玩法配置与其他分包不缓存。
 function cachePolicy(url){
@@ -33,6 +33,10 @@ function cachePolicy(url){
     return url.endsWith('.unityweb')?'must-revalidate':'no-store';
 }
 const bootText=window.bombPonText;
+window.webCache=cachePolicy;
+window.webLoading=bootText.loading;
+window.webFailure=chinese?bootText.failedChinese:bootText.failed;
+
 const buildUrl = "Build";
 const loaderUrl = buildUrl + "/WebGL.loader.js";
 const settings = {
@@ -40,20 +44,20 @@ const settings = {
     frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
     codeUrl: buildUrl + "/WebGL.wasm.unityweb",
     streamingAssetsUrl:"StreamingAssets",
-    cacheControl:cachePolicy,
+    ...(window.webCache?{cacheControl:window.webCache}:{}),
     companyName:"BombPon",productName:"BombPon",productVersion:"0.1",
     devicePixelRatio:Math.min(2,window.devicePixelRatio||1)
 };
 const canvas=document.querySelector('canvas'),boot=document.querySelector('#boot');
 const loader=document.createElement('script');
 // 在网页中显示启动错误，方便手机上排查。
-function failed(reason){boot.textContent=bootText?(chinese?bootText.failedChinese:bootText.failed):String(reason);console.error(reason)}
+function failed(reason){boot.textContent=window.webFailure||String(reason);console.error(reason)}
 // 用真实加载进度更新启动画面。
 function progress(value){const bar=boot.querySelector('progress');if(bar)bar.value=value}
-// 引擎就绪后保留加载提示，直到配置与字体准备完成。
-function ready(){if(boot.isConnected&&bootText)boot.textContent=bootText.loading}
+// 引擎就绪后保留加载提示，直到应用完成准备。
+function ready(){if(boot.isConnected&&window.webLoading)boot.textContent=window.webLoading}
 // 由启动场景通知首页就绪，避免下载时出现空屏。
-window.bombPonReady=function(){boot.remove();canvas.focus()}
+window.webContentReady=function(){boot.remove();canvas.focus()}
 // 加载当前构建的相对路径，支持子目录发布。
 function launch(){createUnityInstance(canvas,settings,progress).then(ready).catch(failed)}
 loader.src=loaderUrl;
@@ -63,4 +67,4 @@ document.body.appendChild(loader);
 </script>
 </body>
 </html>
-<!-- BombPon-Web:08cf210c027b45e26374fe11b459f3c7e4d2497e6531831fff57d6ffe63e5f30 -->
+<!-- UnityWeb:1:BombPon:0.1:zh-CN:fb71ae9058a880fa99acd7fcd8bb501da059ffc28a552572c026c3abc4541a89 -->
